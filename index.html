@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025 · 星际玫瑰漫游</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;       
+            --frame-bg: #fdf5e6;   
+            --bg-deep: #0f0c29;    
+            --bg-light: #302b63;   
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background: radial-gradient(ellipse at bottom, var(--bg-light) 0%, var(--bg-deep) 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            overflow-y: auto; 
+            color: #fff;
+            scrollbar-width: none; 
+            -ms-overflow-style: none;
+            cursor: url('data:image/svg+xml;utf8,<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="17" r="14" fill="%23FF9800"/><circle cx="16" cy="17" r="12" fill="%23FFC107"/><path d="M16 2C16 2 13 7 13 10C13 13 16 14 16 14C16 14 19 13 19 10C19 7 16 2 16 2Z" fill="%234CAF50"/></svg>') 16 16, auto;
+        }
+        body::-webkit-scrollbar { display: none; }
+
+        button, a, .planet, .sun-text, .gallery-item {
+             cursor: url('data:image/svg+xml;utf8,<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="17" r="14" fill="%23FF5722"/><circle cx="16" cy="17" r="12" fill="%23FFC107"/><path d="M16 2C16 2 13 7 13 10C13 13 16 14 16 14C16 14 19 13 19 10C19 7 16 2 16 2Z" fill="%234CAF50"/></svg>') 16 16, pointer;
+        }
+
+        /* --- 玫瑰向导 --- */
+        #guide-rose {
+            position: fixed;
+            top: 50%; left: 50%;
+            font-size: 60px;
+            z-index: 1000;
+            pointer-events: none;
+            filter: drop-shadow(0 0 15px rgba(255, 105, 180, 0.8));
+            transform-origin: center center;
+            opacity: 0;
+            transition: opacity 2s;
+        }
+
+        /* --- 背景星星 --- */
+        #stars-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: -1;
+        }
+        .star {
+            position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%;
+            animation: twinkle 4s infinite ease-in-out;
+        }
+        @keyframes twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; transform: scale(1.2); } }
+
+        /* ==================== 开场动画 ==================== */
+        #intro-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #111;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 5000; transition: opacity 2s ease-out;
+        }
+
+        .antique-clock {
+            width: 260px; height: 260px;
+            border: 10px solid #5d4037; border-radius: 50%; position: relative;
+            background: radial-gradient(circle, #e6dace 0%, #cfb997 100%);
+            box-shadow: 0 0 0 5px #2c2c2c, 0 20px 50px rgba(0,0,0,0.8);
+            margin-bottom: 50px;
+        }
+        .clock-num {
+            position: absolute; width: 100%; height: 100%; text-align: center;
+            font-family: 'Times New Roman', serif; font-weight: bold; font-size: 28px;
+            color: #2c2c2c; padding-top: 15px; box-sizing: border-box;
+        }
+        .num-3 { transform: rotate(90deg); } .num-3 span { transform: rotate(-90deg); }
+        .num-6 { transform: rotate(180deg); } .num-6 span { transform: rotate(-180deg); }
+        .num-9 { transform: rotate(270deg); } .num-9 span { transform: rotate(-270deg); }
+        .clock-num span { display: inline-block; }
+        
+        .hand {
+            position: absolute; bottom: 50%; left: 50%; background: #1a1a1a;
+            transform-origin: bottom center; border-radius: 50% 50% 0 0; z-index: 10;
+        }
+        .hour-hand { width: 8px; height: 65px; margin-left: -4px; background: #2c2c2c; }
+        .min-hand { width: 4px; height: 90px; margin-left: -2px; background: #4a4a4a; }
+        .center-nut {
+            position: absolute; top: 50%; left: 50%; width: 20px; height: 20px;
+            background: radial-gradient(circle, #d4af37 0%, #8a6e2f 100%);
+            border-radius: 50%; transform: translate(-50%, -50%); z-index: 20;
+        }
+        .start-btn {
+            padding: 15px 40px; font-family: 'Courier New', serif; font-weight: bold; font-size: 1.2rem;
+            background: transparent; color: #d4af37; border: 2px solid #d4af37; 
+            cursor: pointer; letter-spacing: 3px; transition: all 0.3s; text-transform: uppercase;
+        }
+        .start-btn:hover { background: #d4af37; color: #121212; box-shadow: 0 0 20px #d4af37; }
+        
+        .rewind .hour-hand { transition: transform 6s cubic-bezier(0.5, 0, 0.5, 1); transform: rotate(-1080deg) !important; }
+        .rewind .min-hand { transition: transform 6s cubic-bezier(0.5, 0, 0.5, 1); transform: rotate(-12960deg) !important; }
+
+        .polaroid-frame {
+            position: fixed; background-color: var(--frame-bg);
+            padding: 8px 8px 30px 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            z-index: 4500; opacity: 0; pointer-events: none; width: 350px;
+        }
+        .polaroid-frame img { width: 100%; display: block; border: 1px solid #ddd; }
+        @keyframes flyToCenter {
+            0% { opacity: 0; transform: translate(var(--startX), var(--startY)) scale(0.8) rotate(var(--startRot)); }
+            20% { opacity: 1; } 80% { opacity: 1; }
+            100% { opacity: 0; transform: translate(0, 0) scale(0.1) rotate(var(--endRot)); }
+        }
+
+        /* ==================== 星系核心布局 ==================== */
+        #main-content { opacity: 0; display: none; transition: opacity 2s ease; width: 100%; }
+        
+        header { text-align: center; padding: 60px 20px 20px 20px; height: 50vh; display: flex; flex-direction: column; justify-content: center; }
+        header h1 { 
+            font-size: 3rem; color: var(--gold); margin: 0; text-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+            font-family: 'Times New Roman', serif; letter-spacing: 5px;
+        }
+        header p { margin-top: 10px; color: #aaa; }
+
+        .galaxy-section {
+            position: relative; height: 900px; width: 100%;
+            display: flex; justify-content: center; align-items: center;
+            perspective: 1000px; margin-bottom: 50px;
+            opacity: 0; transform: scale(0.8); transition: all 1s ease;
+        }
+        .galaxy-section.active { opacity: 1; transform: scale(1); }
+
+        .sun-text {
+            position: absolute; z-index: 100;
+            width: 320px; height: 320px; /* 稍微调大一点以容纳更多文字 */
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.2) 0%, rgba(0,0,0,0.8) 80%);
+            border: 2px solid var(--gold); border-radius: 50%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; padding: 30px;
+            box-shadow: 0 0 50px rgba(212, 175, 55, 0.3);
+            backdrop-filter: blur(4px);
+            transition: transform 0.3s;
+        }
+        .sun-text:hover { transform: scale(1.1); background: rgba(0,0,0,0.9); }
+        .sun-text h2 { margin: 0; font-size: 1.6rem; color: var(--gold); text-shadow: 0 2px 5px black; }
+        .sun-text p { font-size: 0.95rem; color: #ddd; margin-top: 8px; line-height: 1.5; font-family: 'Ma Shan Zheng', cursive; }
+        
+        .orbit {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .planet {
+            position: absolute; left: 50%; top: -60px;
+            width: 120px; height: 140px; margin-left: -60px;
+            background: var(--frame-bg); padding: 6px 6px 25px 6px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.8);
+            transform-origin: center center;
+            animation: planet-counter-rotate linear infinite;
+            cursor: pointer; pointer-events: auto;
+            transition: transform 0.3s, z-index 0.3s;
+        }
+        .planet.video-planet::after {
+            content: '▶'; position: absolute; top:45%; left:50%; transform:translate(-50%,-50%);
+            color: #fff; font-size: 24px; text-shadow: 0 2px 4px #000;
+        }
+        .planet img, .planet video {
+            width: 100%; height: 100%; object-fit: cover; display: block; background: #333;
+        }
+        
+        .galaxy-section:hover .orbit div, .galaxy-section:hover .planet { animation-play-state: paused; }
+        .planet:hover { transform: scale(2.0) !important; z-index: 1000; box-shadow: 0 0 40px var(--gold); }
+
+        @keyframes orbit-rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes planet-counter-rotate { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+
+        /* ==================== 终极时间长廊 ==================== */
+        #summary-section {
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 1.5s ease;
+            margin-bottom: 50px;
+            perspective: 1200px;
+            position: relative;
+            overflow: hidden;
+        }
+        #summary-section.active { opacity: 1; }
+
+        .wall-container {
+            position: absolute; top: -20%; height: 140%; width: 250px;
+            display: flex; flex-direction: column; gap: 40px;
+            transform-style: preserve-3d;
+        }
+        .wall-left {
+            left: 5%; transform: rotateY(25deg) translateZ(-50px);
+            animation: scrollUp 40s linear infinite;
+        }
+        .wall-right {
+            right: 5%; transform: rotateY(-25deg) translateZ(-50px);
+            animation: scrollDown 40s linear infinite;
+        }
+
+        @keyframes scrollUp { from { transform: rotateY(25deg) translateZ(-50px) translateY(0); } to { transform: rotateY(25deg) translateZ(-50px) translateY(-50%); } }
+        @keyframes scrollDown { from { transform: rotateY(-25deg) translateZ(-50px) translateY(-50%); } to { transform: rotateY(-25deg) translateZ(-50px) translateY(0); } }
+
+        .gallery-item {
+            width: 100%; height: 320px;
+            background: var(--frame-bg); padding: 10px 10px 30px 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6); transition: transform 0.3s;
+        }
+        .gallery-item:hover { transform: scale(1.1) translateZ(20px); z-index: 10; }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; background: #333; }
+
+        .handwritten-text {
+            position: relative; z-index: 10;
+            font-family: 'Ma Shan Zheng', cursive;
+            color: var(--gold); font-size: 1.6rem; line-height: 2.2;
+            text-align: center; max-width: 600px;
+            text-shadow: 0 0 15px rgba(0,0,0,0.9);
+            background: rgba(0,0,0,0.4); padding: 40px;
+            border-radius: 20px; border: 1px solid rgba(212, 175, 55, 0.3);
+            backdrop-filter: blur(2px);
+        }
+        .handwritten-text p { margin-bottom: 20px; }
+
+        /* 灯箱 */
+        #lightbox {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 6000;
+            display: none; justify-content: center; align-items: center; flex-direction: column;
+        }
+        #lightbox img, #lightbox video {
+            max-width: 90%; max-height: 85vh; 
+            border: 15px solid var(--frame-bg); border-bottom: 40px solid var(--frame-bg);
+            box-shadow: 0 0 50px rgba(0,0,0,1);
+        }
+        #lightbox-close {
+            position: absolute; top: 20px; right: 30px; color: #fff; font-size: 50px; cursor: pointer;
+        }
+
+        @media screen and (max-width: 768px) {
+            .galaxy-section { height: 600px; }
+            .sun-text { width: 220px; height: 220px; font-size: 0.8rem; }
+            .orbit { transform: translate(-50%, -50%) scale(0.65); }
+            .wall-container { width: 120px; gap: 20px; opacity: 0.5; }
+            .gallery-item { height: 160px; padding: 5px 5px 15px 5px; }
+            .handwritten-text { font-size: 1.2rem; padding: 20px; width: 80%; }
+        }
+    </style>
+</head>
+<body>
+
+<audio id="bgm" loop preload="auto"><source src="bgm.mp3" type="audio/mpeg"></audio>
+
+<div id="guide-rose">🌹</div>
+<div id="stars-container"></div>
+
+<div id="intro-screen">
+    <div style="font-family: 'Times New Roman'; font-size: 2rem; color: #d4af37; margin-bottom: 40px; letter-spacing: 5px; text-shadow: 0 2px 10px rgba(0,0,0,0.5);">MEMORIES 2025</div>
+    <div class="antique-clock">
+        <div class="clock-num num-12">XII</div><div class="clock-num num-3"><span>III</span></div>
+        <div class="clock-num num-6"><span>VI</span></div><div class="clock-num num-9"><span>IX</span></div>
+        <div class="center-nut"></div>
+        <div class="hand hour-hand" id="hourHand"></div><div class="hand min-hand" id="minHand"></div>
+    </div>
+    <button class="start-btn" onclick="timeTravel()">REVIEW THE YEAR</button>
+</div>
+
+<div id="main-content">
+    <header>
+        <h1>2025 · 星际玫瑰漫游</h1>
+        <p>（跟随玫瑰 · 穿越星系）</p>
+    </header>
+    
+    <div id="universe-container"></div>
+
+    <div id="summary-section">
+        <div class="wall-container wall-left" id="wall-left"></div>
+        
+        <div class="handwritten-text">
+            <p>在哈尔滨、长春、锦州、泰安、青岛、安阳的每一程方向轮转里，</p>
+            <p>在居庸关、银山塔林、百望山、泰山、崂山的一次次登高与驻足远眺时，</p>
+            <p>在黄海与渤海的浪轻轻漫过脚背的瞬息——</p>
+            <p style="color:white; margin-top:30px;">我们如这世间的万千普通人一样，<br>牵着彼此的手，平静而温暖地走过了2025。</p>
+            <p style="font-size: 1.4em; margin-top: 40px;">新岁已近，愿我们依旧步履不停，<br>继续相伴，向更远的地方去。</p>
+        </div>
+
+        <div class="wall-container wall-right" id="wall-right"></div>
+    </div>
+
+    <footer style="text-align: center; padding: 50px; color: #666; font-size: 0.8rem;">© 2025 · Love You to the Moon and Back</footer>
+</div>
+
+<div id="lightbox" onclick="closeLightbox()">
+    <div id="lightbox-close">×</div>
+    <div id="lightbox-content"></div>
+</div>
+
+<script>
+    // === 20.0 终极数据源 (文案更新) ===
+    const galaxies = [
+        {
+            title: "Chapter 1: 新年奇遇",
+            info: "2025.01 北京/哈尔滨",
+            desc: "新年第一天意外收获了马勺，冰城哈尔滨的雪、酒与音乐让相互依偎的温暖显得尤为动人。",
+            media: [
+                "图片素材2/哈尔滨的户外好冷.JPG", 
+                "图片素材2/黑龙江博物馆.JPG", 
+                "图片素材2/哈尔滨喝格瓦斯.JPG",
+                "图片素材2/哈尔滨美食 (1).JPG", 
+                "图片素材2/哈尔滨美食 (2).JPG", 
+                "图片素材2/哈尔滨美食 (3).JPG",
+                "图片素材2/1月份年初的体现活动.MP4", 
+                "图片素材2/1月份年初的体验活动马勺.mp4", 
+                "图片素材2/哈尔滨vlog动物园摸羊.mp4"
+            ]
+        },
+        {
+            title: "Chapter 2: 山川湖海",
+            info: "2025.04-06 锦州/青岛/义县",
+            desc: "吹过锦州的海风，探访义县的古寺。崂山那块划伤脚的礁石，也算是一段难忘的“血泪史”吧！",
+            media: [
+                "图片素材2/锦州.JPG", 
+                "图片素材2/锦州海边 (1).JPG", 
+                "图片素材2/锦州海边 (2).JPG",
+                "图片素材2/锦州海边 (3).JPG", 
+                "图片素材2/义县.JPG", 
+                "图片素材2/青岛合照1.JPG",
+                "图片素材2/青岛搞笑照片.JPG", 
+                "图片素材2/崂山风景在海边.JPG", 
+                "图片素材2/崂山风景上一秒美美拍照下一秒脚就被海边的礁石划了之后你便出远门都准备着急救包.jpg",
+                "图片素材2/笔架山风景.MP4", 
+                "图片素材2/义县vlog.MP4", 
+                "图片素材2/义县的公园.MP4", 
+                "图片素材2/义县奉国寺景色vlog.MP4", 
+                "图片素材2/崂山风景原先一路上都是雾蒙蒙的爬到上顶豁然有一种“守得云开见月明”.MP4"
+            ]
+        },
+        {
+            title: "Chapter 3: 登高望远",
+            info: "2025 全年 爬山记",
+            desc: "从居庸关的“好汉”，到瑟瑟发抖泰山上等日出的“山顶洞人”。我们用双脚丈量高度，也在疲惫中牵紧了彼此的手。",
+            media: [
+                "图片素材2/在泰山当山顶洞人 (1).JPG", 
+                "图片素材2/在泰山当山顶洞人 (2).JPG", 
+                "图片素材2/爬泰山 (1).JPG",
+                "图片素材2/爬泰山 (2).JPG", 
+                "图片素材2/爬泰山 (2)(1).jpg", 
+                "图片素材2/爬崂山.MP4",
+                "图片素材2/爬居庸关1.JPG", 
+                "图片素材2/爬居庸关合照.JPG", 
+                "图片素材2/爬居庸关合照2.JPG", 
+                "图片素材2/爬居庸关.MP4", 
+                "图片素材2/爬百望山1.jpg", 
+                "图片素材2/秋季爬百望山 (1).jpg", 
+                "图片素材2/秋季爬百望山 (2).jpg", 
+                "图片素材2/9月生日爬山.jpg", 
+                "图片素材2/安阳博物馆1.JPG", 
+                "图片素材2/安阳博物馆2.JPG"
+            ]
+        },
+        {
+            title: "Chapter 4: 人间烟火",
+            info: "2025 美食与爱",
+            desc: "锦州烧烤点太多变成了“吃不了兜着走”，安阳的羊排虾一绝！还有最重要的一餐——和你爸妈的第一顿饭，没有想象中的尴尬，就这样顺其自然。",
+            media: [
+                "图片素材2/锦州美食.JPG", 
+                "图片素材2/锦州夜市.JPG", 
+                "图片素材2/锦州夜市2.JPG", 
+                "图片素材2/锦州早市.JPG",
+                "图片素材2/锦州吃饭每次都控制不好量就变成了吃不了兜着走.JPG", 
+                "图片素材2/安阳美食超好吃的羊排虾.JPG",
+                "图片素材2/安阳美食 (1).MP4", 
+                "图片素材2/7月安阳超美味的鸡.mp4", 
+                "图片素材2/体验杨凌蘸水面.mp4",
+                "图片素材2/和你爸妈的第一顿饭.JPG", 
+                "图片素材2/生日聚餐.jpg"
+            ]
+        },
+        {
+            title: "Chapter 5: 青春热浪",
+            info: "2025 现场",
+            desc: "连看两场CBA的热血，圆梦五月天演唱会的感动。还有初次看人大的毕业演出，竟傻傻地“坐在人家脚边”，不过也着实被音乐感染了",
+            media: [
+                "图片素材2/5月份看cba.JPG", 
+                "图片素材2/5月份看cba2.JPG", 
+                "图片素材2/5月看的第二场cba球赛.mp4",
+                "图片素材2/北大看ucba球赛.JPG", 
+                "图片素材2/北大看ucba球赛.mp4", 
+                "图片素材2/五月天演唱会.jpg",
+                "图片素材2/五月天演唱会-让我照顾你.mp4", 
+                "图片素材2/人大看演出合照.JPG", 
+                "图片素材2/人大看演出 (1).JPG",
+                "图片素材2/人大看演出 (1).mp4", 
+                "图片素材2/人大看演出 (3).mp4",
+                "图片素材2/人大看毕业演出第一次看没经验选了个座位坐在人家脚边.mp4", 
+                "图片素材2/看演出 (2).mp4"
+            ]
+        },
+        {
+            title: "Chapter 6: 细碎与永恒",
+            info: "2025 日常",
+            desc: "校园里意外捡到核桃的小确幸，书市中奖的好运气。一次次在生日、纪念日、寻常日子里的举杯欢庆。",
+            media: [
+                "图片素材2/陪我做实验.jpg", 
+                "图片素材2/引体向上1.mp4", 
+                "图片素材2/意外发现校园里的核桃在校内闲逛便多了一种乐趣.JPG",
+                "图片素材2/意外发现校园里的核桃在校内闲逛便多了一种乐趣(1).jpg", 
+                "图片素材2/一年一度的人大赏花.jpg",
+                "图片素材2/秋季看银杏.jpg", 
+                "图片素材2/秋季风景北大.jpg", 
+                "图片素材2/地坛书市.jpg", 
+                "图片素材2/地坛书市合照.JPG",
+                "图片素材2/书市.jpg", 
+                "图片素材2/书市抽奖中了一本书.JPG", 
+                "图片素材2/10月陶然亭公园 (1).jpg",
+                "图片素材2/10月陶然亭公园 (2).jpg", 
+                "图片素材2/9月份生日 (1).jpg", 
+                "图片素材2/9月份生日 (2).jpg",
+                "图片素材2/10月份生日.mp4", 
+                "图片素材2/周年纪念日餐桌上的牛肉玫瑰花.jpg", 
+                "图片素材2/第一张吃席合照.jpg",
+                "图片素材2/干杯in青岛.JPG", 
+                "图片素材2/干杯in锦州.jpg"
+            ]
+        }
+    ];
+
+    // === 渲染引擎 ===
+    function renderGalaxies() {
+        const container = document.getElementById('universe-container');
+        galaxies.forEach((galaxy, index) => {
+            const section = document.createElement('div');
+            section.className = 'galaxy-section';
+            const sun = document.createElement('div');
+            sun.className = 'sun-text';
+            sun.innerHTML = `<h2>${galaxy.title}</h2><p style="color:var(--gold);font-weight:bold">${galaxy.info}</p><p>${galaxy.desc}</p>`;
+            section.appendChild(sun);
+            const orbitCapacities = [6, 12, 18]; const radii = [230, 380, 530]; const speeds = [30, 45, 60]; 
+            let mediaIndex = 0;
+            for (let i = 0; i < orbitCapacities.length; i++) {
+                if (mediaIndex >= galaxy.media.length) break;
+                const countInThisOrbit = Math.min(orbitCapacities[i], galaxy.media.length - mediaIndex);
+                if (countInThisOrbit <= 0) break;
+                const orbit = document.createElement('div'); orbit.className = 'orbit';
+                orbit.style.width = `${radii[i] * 2}px`; orbit.style.height = `${radii[i] * 2}px`;
+                const rotator = document.createElement('div');
+                rotator.style.position = 'absolute'; rotator.style.width = '100%'; rotator.style.height = '100%';
+                rotator.style.animation = `orbit-rotate ${speeds[i]}s linear infinite`;
+                if (i % 2 !== 0) rotator.style.animationDirection = 'reverse';
+                orbit.appendChild(rotator);
+                const angleStep = 360 / countInThisOrbit;
+                for (let j = 0; j < countInThisOrbit; j++) {
+                    const src = galaxy.media[mediaIndex];
+                    const isVideo = src.toLowerCase().endsWith('.mp4');
+                    const wrapper = document.createElement('div');
+                    wrapper.style.position = 'absolute'; wrapper.style.width = '100%'; wrapper.style.height = '100%';
+                    wrapper.style.transform = `rotate(${j * angleStep}deg)`; wrapper.style.pointerEvents = 'none';
+                    const planet = document.createElement('div');
+                    planet.className = `planet ${isVideo ? 'video-planet' : ''}`;
+                    planet.style.animation = `planet-counter-rotate ${speeds[i]}s linear infinite`;
+                    if (i % 2 !== 0) planet.style.animationDirection = 'normal';
+                    if (isVideo) { planet.innerHTML = `<video src="${src}" muted loop onmouseover="this.play()" onmouseout="this.pause()"></video>`; } 
+                    else { planet.innerHTML = `<img src="${src}">`; }
+                    planet.onclick = function(e) { e.stopPropagation(); openLightbox(src, isVideo); };
+                    wrapper.appendChild(planet); rotator.appendChild(wrapper); mediaIndex++;
+                }
+                section.appendChild(orbit);
+            }
+            container.appendChild(section);
+        });
+        renderCorridor(); initObserver();
+    }
+
+    // === 渲染时光长廊 ===
+    function renderCorridor() {
+        const leftWall = document.getElementById('wall-left');
+        const rightWall = document.getElementById('wall-right');
+        
+        const leftImages = [
+            "图片素材2/哈尔滨的户外好冷.JPG", "图片素材2/锦州海边 (1).JPG", "图片素材2/爬泰山 (2).JPG",
+            "图片素材2/青岛合照1.JPG", "图片素材2/爬居庸关合照.JPG", "图片素材2/五月天演唱会.jpg",
+            "图片素材2/人大看演出合照.JPG", "图片素材2/秋季风景北大.jpg", "图片素材2/周年纪念日餐桌上的牛肉玫瑰花.jpg",
+            "图片素材2/干杯in青岛.JPG"
+        ];
+        const rightImages = [
+            "图片素材2/锦州夜市.JPG", "图片素材2/爬百望山1.jpg", "图片素材2/黑龙江博物馆.JPG",
+            "图片素材2/地坛书市合照.JPG", "图片素材2/生日聚餐.jpg", "图片素材2/在泰山当山顶洞人 (1).JPG",
+            "图片素材2/和你爸妈的第一顿饭.JPG", "图片素材2/意外发现校园里的核桃在校内闲逛便多了一种乐趣.JPG",
+            "图片素材2/一年一度的人大赏花.jpg", "图片素材2/第一张吃席合照.jpg"
+        ];
+
+        const fillWall = (container, images) => {
+            [...images, ...images].forEach(src => {
+                const item = document.createElement('div');
+                item.className = 'gallery-item';
+                item.innerHTML = `<img src="${src}">`;
+                item.onclick = () => openLightbox(src, false);
+                container.appendChild(item);
+            });
+        };
+
+        fillWall(leftWall, leftImages);
+        fillWall(rightWall, rightImages);
+    }
+
+    // === 玫瑰向导与滚动监听 ===
+    function updateRosePosition() {
+        const rose = document.getElementById('guide-rose');
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const scrollTop = window.scrollY;
+        if (docHeight <= 0) return;
+        const progress = scrollTop / docHeight;
+        const xPos = 50 + Math.sin(progress * Math.PI * 6) * 35; 
+        const rotate = scrollTop * 0.2; const scale = 1 + Math.sin(progress * 10) * 0.2;
+        rose.style.left = `${xPos}%`; rose.style.top = '40%'; 
+        rose.style.transform = `translate(-50%, -50%) rotate(${rotate}deg) scale(${scale})`;
+    }
+    window.addEventListener('scroll', updateRosePosition);
+
+    // === 观察器 ===
+    function initObserver() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('active');
+                else entry.target.classList.remove('active');
+            });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('.galaxy-section, #summary-section').forEach(section => observer.observe(section));
+    }
+
+    // === 灯箱与基础功能 ===
+    function openLightbox(src, isVideo) {
+        const box = document.getElementById('lightbox');
+        const content = document.getElementById('lightbox-content');
+        box.style.display = 'flex';
+        content.innerHTML = isVideo ? `<video src="${src}" controls autoplay></video>` : `<img src="${src}">`;
+    }
+    function closeLightbox() {
+        document.getElementById('lightbox').style.display = 'none';
+        document.getElementById('lightbox-content').innerHTML = '';
+    }
+    function createStars() {
+        const c = document.getElementById('stars-container');
+        for(let i=0; i<200; i++) {
+            const s = document.createElement('div'); s.className='star';
+            s.style.left = Math.random()*100+'%'; s.style.top = Math.random()*100+'%';
+            c.appendChild(s);
+        }
+    }
+    function setClock() {
+        const now = new Date();
+        const m = now.getMinutes(), h = now.getHours();
+        document.getElementById('minHand').style.transform = `rotate(${m*6}deg)`;
+        document.getElementById('hourHand').style.transform = `rotate(${h*30 + m/2}deg)`;
+    }
+    const introImages = [
+        "图片素材2/爬居庸关合照.JPG", "图片素材2/黑龙江博物馆.JPG", "图片素材2/五月天演唱会.jpg", 
+        "图片素材2/周年纪念日餐桌上的牛肉玫瑰花.jpg", "图片素材2/锦州夜市.JPG", "图片素材2/爬泰山 (2).JPG"
+    ];
+    function spawnPhoto(src, delay) {
+        setTimeout(() => {
+            const f = document.createElement('div'); f.className = 'polaroid-frame';
+            const img = document.createElement('img'); img.src = src; f.appendChild(img);
+            const side = Math.floor(Math.random() * 4);
+            let sx, sy; const w=window.innerWidth, h=window.innerHeight, off=600;
+            if(side===0){sx=Math.random()*w;sy=-off} else if(side===1){sx=w+off;sy=Math.random()*h}
+            else if(side===2){sx=Math.random()*w;sy=h+off} else {sx=-off;sy=Math.random()*h}
+            f.style.setProperty('--startX', `${sx-w/2}px`); f.style.setProperty('--startY', `${sy-h/2}px`);
+            f.style.setProperty('--startRot', `${Math.random()*360}deg`);
+            f.style.setProperty('--endRot', `${Math.random()*360+720}deg`);
+            f.style.left='50%'; f.style.top='50%'; f.style.marginLeft='-175px'; f.style.marginTop='-200px';
+            f.style.animation = `flyToCenter 3.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`;
+            document.getElementById('intro-screen').appendChild(f);
+            setTimeout(()=>f.remove(), 3500);
+        }, delay);
+    }
+    function timeTravel() {
+        const intro = document.getElementById('intro-screen');
+        const main = document.getElementById('main-content');
+        const audio = document.getElementById("bgm");
+        const rose = document.getElementById('guide-rose');
+        audio.play().catch(e=>console.log("Audio needs interaction"));
+        document.querySelector('.start-btn').style.opacity = '0';
+        document.querySelector('.antique-clock').classList.add('rewind');
+        introImages.forEach(src => spawnPhoto(src, Math.random()*4500));
+        setTimeout(() => {
+            intro.style.opacity = '0';
+            setTimeout(() => {
+                intro.style.display = 'none'; main.style.display = 'block';
+                rose.style.opacity = '1';
+                setTimeout(() => { main.style.opacity = '1'; renderGalaxies(); }, 50);
+            }, 2000);
+        }, 6000);
+    }
+    createStars(); setClock();
+</script>
+</body>
+</html>
